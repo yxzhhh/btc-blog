@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>加密货币数据分析 · 预览</title>
+<style>
+    :root {
+        --primary: rgb(218, 218, 219);
+        --secondary: rgb(155, 156, 157);
+        --tertiary: rgb(46, 46, 51);
+        --border: rgb(63, 63, 70);
+        --entry: rgb(31, 31, 35);
+        --bg: rgb(20, 20, 24);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--primary);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+            "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        line-height: 1.5;
+    }
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 24px;
+    }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    .subtitle { color: var(--secondary); font-size: 14px; }
+
+    .dash-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 16px 0 12px;
+        font-size: 13px;
+        color: var(--secondary);
+    }
+    .dash-toolbar .dash-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .dash-toolbar button {
+        background: var(--tertiary);
+        color: var(--primary);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 4px 12px;
+        cursor: pointer;
+        font-size: 13px;
+    }
+    .dash-toolbar button:hover { background: var(--border); }
+    .dash-status {
+        color: var(--secondary);
+        font-size: 12px;
+        min-width: 60px;
+        text-align: right;
+    }
+    .dash-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--entry);
+    }
+    .dash-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+        margin: 0;
+    }
+    .dash-table thead th {
+        position: sticky;
+        top: 0;
+        background: var(--tertiary);
+        color: var(--secondary);
+        font-weight: 500;
+        text-align: right;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+        user-select: none;
+    }
+    .dash-table thead th[data-key] { cursor: pointer; }
+    .dash-table thead th[data-key]:hover { color: var(--primary); }
+    .dash-table thead th.sort-asc::after { content: ' ▲'; font-size: 10px; }
+    .dash-table thead th.sort-desc::after { content: ' ▼'; font-size: 10px; }
+    .dash-table .dash-col-fav,
+    .dash-table .dash-col-rank {
+        text-align: center;
+        width: 44px;
+    }
+    .dash-table .dash-col-sym { text-align: left; }
+    .dash-table tbody td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        text-align: right;
+        white-space: nowrap;
+    }
+    .dash-table tbody tr:last-child td { border-bottom: none; }
+    .dash-table tbody tr:hover td { filter: brightness(1.08); }
+    .dash-table .dash-sym {
+        text-align: left;
+        font-weight: 600;
+        color: var(--primary);
+    }
+    .dash-table .dash-fav {
+        text-align: center;
+        cursor: pointer;
+        color: var(--border);
+        user-select: none;
+        transition: color 0.15s;
+    }
+    .dash-table .dash-fav:hover,
+    .dash-table .dash-fav.on { color: #facc15; }
+    .dash-table .dash-loading,
+    .dash-table .dash-err {
+        text-align: center;
+        color: var(--secondary);
+        padding: 24px 12px;
+    }
+    .dash-table .dash-err { color: #dc2626; }
+    .dash-note {
+        margin-top: 14px;
+        font-size: 12px;
+        color: var(--secondary);
+    }
+    @media (max-width: 768px) {
+        .dash-table { font-size: 12px; }
+        .dash-table thead th,
+        .dash-table tbody td { padding: 7px 8px; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>加密货币数据分析</h1>
+    <div class="subtitle">独立预览页面 — 与 Hugo 主题中渲染结果一致</div>
+
+    <div class="dash-toolbar">
+        <span class="dash-meta">
+            Top <strong>10</strong> · 数据源 Binance Futures · 更新于
+            <span id="dash-updated">—</span>
+        </span>
+        <span class="dash-actions">
+            <span id="dash-status" class="dash-status"></span>
+            <button id="dash-refresh" type="button">刷新</button>
+        </span>
+    </div>
+
+    <div class="dash-wrap">
+    <table id="dash-table" class="dash-table">
+        <thead>
+            <tr>
+                <th class="dash-col-fav">★</th>
+                <th class="dash-col-rank">#</th>
+                <th class="dash-col-sym">币种</th>
+                <th data-key="price" class="dash-col-num">价格</th>
+                <th data-key="p1h" class="dash-col-num">价格(1h%)</th>
+                <th data-key="p4h" class="dash-col-num">价格(4h%)</th>
+                <th data-key="p24h" class="dash-col-num">价格(24h%)</th>
+                <th data-key="oi1h" class="dash-col-num">持仓(1h%)</th>
+                <th data-key="oi4h" class="dash-col-num">持仓(4h%)</th>
+                <th data-key="oi24h" class="dash-col-num">持仓(24h%)</th>
+            </tr>
+        </thead>
+        <tbody id="dash-tbody">
+            <tr><td colspan="10" class="dash-loading">加载中…</td></tr>
+        </tbody>
+    </table>
+    </div>
+
+    <p class="dash-note">
+        数据由浏览器直接调用
+        <a href="https://binance-docs.github.io/apidocs/futures/en/" target="_blank" rel="noopener" style="color: #60a5fa;">Binance Futures 公开 API</a>
+        获取。如表格长时间显示「加载中…」或报错，多半是网络无法访问 fapi.binance.com。
+    </p>
+</div>
+
+<script>
+window.DASHBOARD_PARAMS = { topN: 10, refreshSec: 60, quote: "USDT" };
+</script>
+<script>
+(function () {
+    'use strict';
+
+    var API = 'https://fapi.binance.com';
+    var params = window.DASHBOARD_PARAMS || {};
+    var TOP_N = params.topN || 10;
+    var REFRESH_MS = (params.refreshSec || 60) * 1000;
+    var QUOTE = params.quote || 'USDT';
+
+    var state = {
+        rows: [],
+        sortKey: 'oi1h',
+        sortDir: 'desc',
+        favorites: loadFavorites()
+    };
+
+    function loadFavorites() {
+        try {
+            return new Set(JSON.parse(localStorage.getItem('dashFavs') || '[]'));
+        } catch (e) {
+            return new Set();
+        }
+    }
+
+    function saveFavorites() {
+        localStorage.setItem('dashFavs', JSON.stringify(Array.from(state.favorites)));
+    }
+
+    function fetchJSON(path) {
+        return fetch(API + path).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        });
+    }
+
+    function topSymbolsByVolume(n) {
+        return fetchJSON('/fapi/v1/ticker/24hr').then(function (tickers) {
+            return tickers
+                .filter(function (t) {
+                    return t.symbol.endsWith(QUOTE) && !t.symbol.includes('_');
+                })
+                .sort(function (a, b) {
+                    return parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume);
+                })
+                .slice(0, n);
+        });
+    }
+
+    function pct(now, then) {
+        if (now == null || then == null || !isFinite(now) || !isFinite(then) || then === 0) return null;
+        return ((now - then) / then) * 100;
+    }
+
+    function buildRow(ticker) {
+        var symbol = ticker.symbol;
+        var klinesP = fetchJSON('/fapi/v1/klines?symbol=' + symbol + '&interval=1h&limit=25');
+        var oiP = fetchJSON('/futures/data/openInterestHist?symbol=' + symbol + '&period=1h&limit=25');
+
+        return Promise.all([klinesP, oiP]).then(function (res) {
+            var klines = res[0];
+            var oiHist = res[1];
+
+            var closes = klines.map(function (k) { return parseFloat(k[4]); });
+            var pNow = closes[closes.length - 1];
+            var p1 = closes[closes.length - 2];
+            var p4 = closes[closes.length - 5];
+            var p24 = closes[0];
+
+            var oi = oiHist.map(function (o) { return parseFloat(o.sumOpenInterest); });
+            var oiNow = oi[oi.length - 1];
+            var oi1 = oi[oi.length - 2];
+            var oi4 = oi[oi.length - 5];
+            var oi24 = oi[0];
+
+            return {
+                symbol: symbol,
+                price: pNow,
+                p1h: pct(pNow, p1),
+                p4h: pct(pNow, p4),
+                p24h: pct(pNow, p24),
+                oi1h: pct(oiNow, oi1),
+                oi4h: pct(oiNow, oi4),
+                oi24h: pct(oiNow, oi24)
+            };
+        }).catch(function (e) {
+            return { symbol: symbol, error: e.message };
+        });
+    }
+
+    function colorStyle(v) {
+        if (v == null || !isFinite(v)) return '';
+        var clamped = Math.max(-15, Math.min(15, v));
+        var alpha = Math.abs(clamped) / 15;
+        if (clamped >= 0) {
+            return 'background-color: rgba(22, 163, 74, ' + alpha.toFixed(3) + ')';
+        }
+        return 'background-color: rgba(220, 38, 38, ' + alpha.toFixed(3) + ')';
+    }
+
+    function fmtPct(v) {
+        if (v == null || !isFinite(v)) return '—';
+        var s = v >= 0 ? '+' : '';
+        return s + v.toFixed(2) + '%';
+    }
+
+    function fmtPrice(v) {
+        if (v == null || !isFinite(v)) return '—';
+        var digits = v >= 1000 ? 2 : v >= 1 ? 4 : 6;
+        return '$' + v.toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: digits
+        });
+    }
+
+    function escape(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function sortedRows() {
+        var rows = state.rows.slice();
+        var key = state.sortKey;
+        var dir = state.sortDir === 'asc' ? 1 : -1;
+        rows.sort(function (a, b) {
+            var af = state.favorites.has(a.symbol) ? 1 : 0;
+            var bf = state.favorites.has(b.symbol) ? 1 : 0;
+            if (af !== bf) return bf - af;
+            var av = a[key], bv = b[key];
+            var aN = typeof av === 'number' && isFinite(av);
+            var bN = typeof bv === 'number' && isFinite(bv);
+            if (!aN && !bN) return 0;
+            if (!aN) return 1;
+            if (!bN) return -1;
+            return (av - bv) * dir;
+        });
+        return rows;
+    }
+
+    function render() {
+        var tbody = document.getElementById('dash-tbody');
+        if (!tbody) return;
+        var rows = sortedRows();
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="10" class="dash-loading">加载中…</td></tr>';
+            return;
+        }
+        var html = rows.map(function (r, i) {
+            if (r.error) {
+                return '<tr><td class="dash-fav" data-sym="' + escape(r.symbol) + '">★</td>' +
+                    '<td>' + (i + 1) + '</td>' +
+                    '<td class="dash-sym">' + escape(r.symbol) + '</td>' +
+                    '<td colspan="7" class="dash-err">' + escape(r.error) + '</td></tr>';
+            }
+            var fav = state.favorites.has(r.symbol);
+            return '<tr>' +
+                '<td class="dash-fav ' + (fav ? 'on' : '') + '" data-sym="' + escape(r.symbol) + '">★</td>' +
+                '<td>' + (i + 1) + '</td>' +
+                '<td class="dash-sym">' + escape(r.symbol) + '</td>' +
+                '<td class="dash-num">' + fmtPrice(r.price) + '</td>' +
+                '<td class="dash-num" style="' + colorStyle(r.p1h) + '">' + fmtPct(r.p1h) + '</td>' +
+                '<td class="dash-num" style="' + colorStyle(r.p4h) + '">' + fmtPct(r.p4h) + '</td>' +
+                '<td class="dash-num" style="' + colorStyle(r.p24h) + '">' + fmtPct(r.p24h) + '</td>' +
+                '<td class="dash-num" style="' + colorStyle(r.oi1h) + '">' + fmtPct(r.oi1h) + '</td>' +
+                '<td class="dash-num" style="' + colorStyle(r.oi4h) + '">' + fmtPct(r.oi4h) + '</td>' +
+                '<td class="dash-num" style="' + colorStyle(r.oi24h) + '">' + fmtPct(r.oi24h) + '</td>' +
+                '</tr>';
+        }).join('');
+        tbody.innerHTML = html;
+
+        var headers = document.querySelectorAll('#dash-table th[data-key]');
+        for (var i = 0; i < headers.length; i++) {
+            headers[i].classList.remove('sort-asc', 'sort-desc');
+            if (headers[i].dataset.key === state.sortKey) {
+                headers[i].classList.add(state.sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+            }
+        }
+        var ts = document.getElementById('dash-updated');
+        if (ts) ts.textContent = new Date().toLocaleTimeString();
+    }
+
+    function refresh() {
+        var status = document.getElementById('dash-status');
+        if (status) status.textContent = '加载中…';
+        return topSymbolsByVolume(TOP_N).then(function (tickers) {
+            return Promise.all(tickers.map(buildRow));
+        }).then(function (rows) {
+            state.rows = rows;
+            render();
+            if (status) status.textContent = '';
+        }).catch(function (e) {
+            if (status) status.textContent = '错误: ' + e.message;
+        });
+    }
+
+    function bind() {
+        var headers = document.querySelectorAll('#dash-table th[data-key]');
+        for (var i = 0; i < headers.length; i++) {
+            (function (th) {
+                th.addEventListener('click', function () {
+                    var k = th.dataset.key;
+                    if (state.sortKey === k) {
+                        state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        state.sortKey = k;
+                        state.sortDir = 'desc';
+                    }
+                    render();
+                });
+            })(headers[i]);
+        }
+
+        var tbody = document.getElementById('dash-tbody');
+        if (tbody) {
+            tbody.addEventListener('click', function (e) {
+                var t = e.target;
+                if (t && t.classList.contains('dash-fav')) {
+                    var sym = t.dataset.sym;
+                    if (!sym) return;
+                    if (state.favorites.has(sym)) state.favorites.delete(sym);
+                    else state.favorites.add(sym);
+                    saveFavorites();
+                    render();
+                }
+            });
+        }
+
+        var btn = document.getElementById('dash-refresh');
+        if (btn) btn.addEventListener('click', refresh);
+    }
+
+    function init() {
+        if (!document.getElementById('dash-table')) return;
+        bind();
+        refresh();
+        setInterval(refresh, REFRESH_MS);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
+</body>
+</html>
