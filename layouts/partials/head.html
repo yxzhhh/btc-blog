@@ -89,6 +89,17 @@
 {{- end }}
 {{- end -}}
 
+{{- /* Dashboard */}}
+{{- if (eq .Layout `dashboard`) -}}
+{{- $dashboard := resources.Get "js/dashboard.js" | resources.Minify }}
+{{- if not site.Params.assets.disableFingerprinting }}
+{{- $dashboard = $dashboard | fingerprint }}
+<script defer crossorigin="anonymous" src="{{ $dashboard.RelPermalink }}" integrity="{{ $dashboard.Data.Integrity }}"></script>
+{{- else }}
+<script defer crossorigin="anonymous" src="{{ $dashboard.RelPermalink }}"></script>
+{{- end }}
+{{- end -}}
+
 {{- /* Favicons */}}
 <link rel="icon" href="{{ site.Params.assets.favicon | default "favicon.ico" | absURL }}">
 <link rel="icon" type="image/png" sizes="16x16" href="{{ site.Params.assets.favicon16x16 | default "favicon-16x16.png" | absURL }}">

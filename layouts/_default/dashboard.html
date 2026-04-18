@@ -1,0 +1,56 @@
+{{- define "main" }}
+
+<header class="page-header">
+    <h1>{{ .Title | default "加密货币数据分析" }}</h1>
+    {{- if .Description }}
+    <div class="post-description">{{ .Description }}</div>
+    {{- end }}
+</header>
+
+<div class="dash-toolbar">
+    <span class="dash-meta">
+        Top <strong>{{ .Param "topN" | default 10 }}</strong> ·
+        数据源 Binance Futures · 更新于 <span id="dash-updated">—</span>
+    </span>
+    <span class="dash-actions">
+        <span id="dash-status" class="dash-status"></span>
+        <button id="dash-refresh" type="button">刷新</button>
+    </span>
+</div>
+
+<div class="dash-wrap">
+<table id="dash-table" class="dash-table">
+    <thead>
+        <tr>
+            <th class="dash-col-fav">★</th>
+            <th class="dash-col-rank">#</th>
+            <th class="dash-col-sym">币种</th>
+            <th data-key="price" class="dash-col-num">价格</th>
+            <th data-key="p1h" class="dash-col-num">价格(1h%)</th>
+            <th data-key="p4h" class="dash-col-num">价格(4h%)</th>
+            <th data-key="p24h" class="dash-col-num">价格(24h%)</th>
+            <th data-key="oi1h" class="dash-col-num">持仓(1h%)</th>
+            <th data-key="oi4h" class="dash-col-num">持仓(4h%)</th>
+            <th data-key="oi24h" class="dash-col-num">持仓(24h%)</th>
+        </tr>
+    </thead>
+    <tbody id="dash-tbody">
+        <tr><td colspan="10" class="dash-loading">加载中…</td></tr>
+    </tbody>
+</table>
+</div>
+
+<p class="dash-note">
+    数据由浏览器直接调用 <a href="https://binance-docs.github.io/apidocs/futures/en/" target="_blank" rel="noopener">Binance Futures 公开 API</a>
+    获取，仅供参考，不构成投资建议。
+</p>
+
+<script>
+window.DASHBOARD_PARAMS = {
+    topN: {{ .Param "topN" | default 10 }},
+    refreshSec: {{ .Param "refreshSec" | default 60 }},
+    quote: "{{ .Param "quote" | default "USDT" }}"
+};
+</script>
+
+{{- end }}{{/* end main */}}
